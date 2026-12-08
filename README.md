@@ -2,10 +2,17 @@
 
 Portable open-source installer packages for a Ryoku-styled **Ghostty** terminal setup on Linux:
 
+![Ryoku Terminal in Ghostty](assets/ryoku-preview.png)
+
 - **Ghostty config:** Ryoku Dark palette (`#141212` / `#e6dccb` / `#e2342a`), `SpaceMono Nerd Font`, `adjust-cell-height = -10%`, seamless draggable titlebar, `100×34` window geometry, block cursor, and German QWERTZ / US QWERTY / Numpad zoom keybinds
 - **Fastfetch dossier:** Ryoku Torii/力 PNG emblem (`kitty-direct` in Ghostty/Kitty, high-res `chafa` fallback elsewhere) + `VITALS` / `SYSTEM` / `SESSION` dossier
 - **Prompt & Shell:** Floating-pill `λ` Starship prompt + Ryoku Fish shell configuration (`eza`, `fzf`, `zoxide`, `bat`, `fontsize` helper)
 - **Bundled Font:** `SpaceMono Nerd Font` (`Regular`, `Bold`, `Italic`, `BoldItalic`)
+
+## Screenshots
+
+### Palette, Prompt & Keybinds
+![Ryoku Dark Palette and Fish Prompt](assets/ryoku-palette.png)
 
 ## Install from GitHub Releases
 
