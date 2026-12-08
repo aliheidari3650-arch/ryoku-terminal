@@ -1,0 +1,18 @@
+Package: ryoku-terminal
+Version: 1.0.0-1
+Section: utils
+Priority: optional
+Architecture: all
+Maintainer: aliheidari3650-arch <340947497+aliheidari3650-arch@users.noreply.github.com>
+Homepage: https://github.com/aliheidari3650-arch/ryoku-terminal
+Depends: bash, python3, fontconfig
+Recommends: fish, fzf, bat, fd-find, zoxide, chafa, curl
+Suggests: fastfetch, eza
+Description: Ryoku-styled Ghostty terminal configs, Fish/Starship prompt, Fastfetch dossier, and SpaceMono Nerd Font
+ Complete Ryoku Terminal look and ergonomics packaged for Ghostty and Debian/Ubuntu:
+  * Exact Ryoku Dark palette (#141212 background, #e6dccb text, #e2342a accents)
+  * Seamless draggable titlebar, 100x34 window sizing, QWERTZ/US/Numpad zoom keybinds
+  * SpaceMono Nerd Font (Regular, Bold, Italic, BoldItalic)
+  * Ryoku Torii Fastfetch dossier and portable ryoku-fastfetch launcher
+  * Floating-pill lambda Starship prompt and Ryoku Fish shell configuration
+  * ryoku-terminal-setup helper to apply user configs or install CLI dependencies

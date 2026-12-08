@@ -1,0 +1,219 @@
+#!/usr/bin/env bash
+# Configure Ryoku Terminal (Ghostty, Fastfetch, Starship, Fish) for a user
+# and optionally install runtime dependencies on Fedora (dnf) or Debian/Ubuntu (apt).
+set -euo pipefail
+
+SHARE_DIR="${RYOKU_SHARE_DIR:-/usr/share/ryoku-terminal}"
+TARGET_USER=""
+FORCE=0
+QUIET=0
+INSTALL_DEPS=0
+
+usage() {
+  cat <<'EOF'
+Usage: ryoku-terminal-setup [OPTIONS]
+
+Apply the Ryoku Terminal configuration (Ghostty, Fastfetch, Starship, Fish)
+to the current user's home directory with automatic timestamped backups.
+
+Options:
+  --user <username>  Configure a specific user's home directory
+  --force            Overwrite user-editable overrides (user.conf) too
+  --install-deps     Install missing CLI/terminal packages (dnf or apt)
+  --quiet            Suppress informational output
+  -h, --help         Show this help message
+EOF
+}
+
+log() {
+  if [[ "$QUIET" -eq 0 ]]; then
+    printf '%s\n' "$*"
+  fi
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --user)
+      [[ $# -ge 2 ]] || { echo "Missing argument for --user" >&2; exit 2; }
+      TARGET_USER="$2"
+      shift 2
+      ;;
+    --force)
+      FORCE=1
+      shift
+      ;;
+    --quiet)
+      QUIET=1
+      shift
+      ;;
+    --install-deps)
+      INSTALL_DEPS=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+resolve_user_home() {
+  local user_name="$1"
+  if [[ -z "$user_name" ]]; then
+    printf '%s\n' "${HOME}"
+    return 0
+  fi
+  getent passwd "$user_name" | awk -F: '{print $6}'
+}
+
+run_privileged() {
+  if [[ "$(id -u)" -eq 0 ]]; then
+    "$@"
+  elif command -v sudo >/dev/null 2>&1; then
+    sudo "$@"
+  elif command -v pkexec >/dev/null 2>&1; then
+    pkexec "$@"
+  else
+    echo "Root privileges are required to install system packages." >&2
+    return 1
+  fi
+}
+
+install_dependencies() {
+  if command -v dnf >/dev/null 2>&1; then
+    log "Detected Fedora/DNF. Enabling scottames/ghostty COPR and installing tools..."
+    run_privileged dnf copr enable -y scottames/ghostty || true
+    run_privileged dnf install -y ghostty fish fastfetch eza fzf zoxide bat fd-find chafa curl || true
+  elif command -v apt-get >/dev/null 2>&1; then
+    log "Detected Debian/Ubuntu (APT). Installing available dependencies..."
+    run_privileged apt-get update
+    run_privileged apt-get install -y fish fzf bat fd-find zoxide chafa curl || true
+    # Optional packages available on newer Debian/Ubuntu releases
+    run_privileged apt-get install -y eza || true
+    run_privileged apt-get install -y fastfetch || true
+    if ! command -v ghostty >/dev/null 2>&1; then
+      if apt-cache show ghostty >/dev/null 2>&1; then
+        run_privileged apt-get install -y ghostty || true
+      else
+        log "Note: 'ghostty' is not in default APT repositories; install Ghostty via your distro/snap/build instructions: https://ghostty.org/docs/install/linux"
+      fi
+    fi
+  else
+    echo "Unsupported package manager. Install ghostty, fish, starship, fastfetch, eza, fzf, zoxide, bat, fd, and chafa manually." >&2
+  fi
+
+  if ! command -v starship >/dev/null 2>&1; then
+    if command -v curl >/dev/null 2>&1; then
+      log "Installing Starship prompt..."
+      if [[ "$(id -u)" -eq 0 ]]; then
+        curl -fsSL https://starship.rs/install.sh | sh -s -- -y -b /usr/local/bin
+      else
+        mkdir -p "$TARGET_HOME/.local/bin"
+        curl -fsSL https://starship.rs/install.sh | sh -s -- -y -b "$TARGET_HOME/.local/bin"
+      fi
+    fi
+  fi
+}
+
+install_file() {
+  local src="$1"
+  local dst="$2"
+  local mode="${3:-0644}"
+  local stamp
+
+  mkdir -p "$(dirname "$dst")"
+  if [[ -f "$dst" ]]; then
+    if cmp -s "$src" "$dst"; then
+      return 0
+    fi
+    stamp="$(date +%Y%m%d-%H%M%S)"
+    cp -a "$dst" "${dst}.bak.${stamp}"
+    log "Backed up existing $(basename "$dst") -> ${dst}.bak.${stamp}"
+  fi
+
+  cp "$src" "$dst"
+  chmod "$mode" "$dst"
+  if [[ -n "$TARGET_USER" && "$(id -u)" -eq 0 ]]; then
+    chown "$TARGET_USER:$TARGET_GROUP" "$dst"
+  fi
+}
+
+ensure_owned_tree() {
+  local path="$1"
+  if [[ -n "$TARGET_USER" && "$(id -u)" -eq 0 && -e "$path" ]]; then
+    chown -R "$TARGET_USER:$TARGET_GROUP" "$path"
+  fi
+}
+
+if [[ -n "$TARGET_USER" ]]; then
+  TARGET_HOME="$(resolve_user_home "$TARGET_USER")"
+  if [[ -z "$TARGET_HOME" || ! -d "$TARGET_HOME" ]]; then
+    echo "Could not resolve home directory for user '$TARGET_USER'." >&2
+    exit 1
+  fi
+  TARGET_GROUP="$(id -gn "$TARGET_USER")"
+else
+  TARGET_HOME="$HOME"
+  TARGET_GROUP="$(id -gn)"
+fi
+
+if [[ ! -d "$SHARE_DIR/config" ]]; then
+  echo "Ryoku config assets not found at: $SHARE_DIR/config" >&2
+  exit 1
+fi
+
+if [[ "$INSTALL_DEPS" -eq 1 ]]; then
+  install_dependencies
+fi
+
+CFG_SRC="$SHARE_DIR/config"
+CFG_DST="$TARGET_HOME/.config"
+
+install_file "$CFG_SRC/ghostty/config" "$CFG_DST/ghostty/config" 0644
+install_file "$CFG_SRC/ghostty/ryoku-colors" "$CFG_DST/ghostty/ryoku-colors" 0644
+install_file "$CFG_SRC/ghostty/autoscale.py" "$CFG_DST/ghostty/autoscale.py" 0755
+if [[ "$FORCE" -eq 1 || ! -f "$CFG_DST/ghostty/user.conf" ]]; then
+  install_file "$CFG_SRC/ghostty/user.conf" "$CFG_DST/ghostty/user.conf" 0644
+fi
+
+install_file "$CFG_SRC/fastfetch/config.jsonc" "$CFG_DST/fastfetch/config.jsonc" 0644
+install_file "$CFG_SRC/fastfetch/fastfetch-emblem.png" "$CFG_DST/fastfetch/fastfetch-emblem.png" 0644
+
+install_file "$CFG_SRC/starship.toml" "$CFG_DST/starship.toml" 0644
+install_file "$CFG_SRC/fish/config.fish" "$CFG_DST/fish/config.fish" 0644
+
+ensure_owned_tree "$CFG_DST/ghostty"
+ensure_owned_tree "$CFG_DST/fastfetch"
+ensure_owned_tree "$CFG_DST/fish"
+ensure_owned_tree "$CFG_DST/starship.toml"
+
+if [[ "$QUIET" -eq 0 ]]; then
+  log ""
+  log "Ryoku Terminal configuration applied to $CFG_DST"
+  log ""
+  log "Tool status:"
+  for tool in ghostty fish starship fastfetch eza fzf zoxide chafa; do
+    if command -v "$tool" >/dev/null 2>&1; then
+      log "  [ok]      $tool"
+    else
+      log "  [missing] $tool"
+    fi
+  done
+  if command -v bat >/dev/null 2>&1 || command -v batcat >/dev/null 2>&1; then
+    log "  [ok]      bat"
+  else
+    log "  [missing] bat"
+  fi
+  if command -v fd >/dev/null 2>&1 || command -v fdfind >/dev/null 2>&1; then
+    log "  [ok]      fd"
+  else
+    log "  [missing] fd"
+  fi
+  log ""
+  log "Tip: run 'ryoku-terminal-setup --install-deps' to install any missing tools."
+fi

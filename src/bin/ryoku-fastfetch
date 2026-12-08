@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Portable Ryoku-branded fastfetch launcher for Ghostty, Kitty, and VTE terminals.
+set -uo pipefail
+
+config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+share_dir="${RYOKU_SHARE_DIR:-/usr/share/ryoku-terminal}"
+
+config="$config_home/fastfetch/config.jsonc"
+if [[ ! -f "$config" ]]; then
+  config="$share_dir/config/fastfetch/config.jsonc"
+fi
+
+if [[ ! -v RYOKU_BASE_OS ]]; then
+  if [[ -r /etc/os-release ]]; then
+    RYOKU_BASE_OS="$(awk -F= '/^NAME=/{gsub(/"/,"",$2); print $2; exit}' /etc/os-release | awk '{print $1}')"
+  fi
+  RYOKU_BASE_OS="${RYOKU_BASE_OS:-Linux}"
+  export RYOKU_BASE_OS
+fi
+
+logo_args=()
+user_emblem="$config_home/fastfetch/fastfetch-emblem.png"
+share_emblem="$share_dir/config/fastfetch/fastfetch-emblem.png"
+if [[ ! -f "$user_emblem" && -f "$share_emblem" ]]; then
+  logo_args+=(--logo "$share_emblem")
+fi
+
+if ! command -v fastfetch >/dev/null 2>&1; then
+  exit 0
+fi
+
+if [[ ! -f "$config" ]]; then
+  exec fastfetch "$@"
+elif [[ -n "${KITTY_WINDOW_ID:-}" || "${TERM:-}" == "xterm-kitty" || "${TERM:-}" == "xterm-ghostty" || "${TERM_PROGRAM:-}" == "ghostty" ]]; then
+  exec fastfetch --config "$config" "${logo_args[@]}" --pipe false "$@"
+elif command -v chafa >/dev/null 2>&1; then
+  exec fastfetch --config "$config" "${logo_args[@]}" --logo-type chafa --logo-width 38 --logo-height 16 --logo-padding-top 2 --chafa-symbols sextant+wedge+quad+half+solid+space --chafa-canvas-mode TRUECOLOR --chafa-color-space DIN99D "$@"
+else
+  exec fastfetch --config "$config" "${logo_args[@]}" --logo-type none "$@"
+fi

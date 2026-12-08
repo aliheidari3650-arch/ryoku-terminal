@@ -1,0 +1,57 @@
+# Ryoku Terminal configuration for Ghostty
+
+# Exact Ryoku Dark palette
+config-file = ryoku-colors
+
+# Font (matches Ryoku's official kitty.conf and screenshots)
+font-family = SpaceMono Nerd Font
+font-size = 11
+adjust-cell-height = -10%
+
+# Launch Fish shell directly in a single unified pane
+gtk-single-instance = true
+command = fish
+app-notifications = no-config-reload
+
+# Seamless draggable titlebar (clean blank bar, blends into #141212)
+gtk-titlebar = true
+window-theme = ghostty
+gtk-toolbar-style = flat
+title = " "
+
+# Window geometry & spacing (fits Torii emblem + dossier + prompt cleanly)
+window-width = 100
+window-height = 34
+window-padding-x = 20
+window-padding-y = 14
+window-padding-balance = true
+background-opacity = 0.96
+
+# Cursor & UX (block cursor matches both screenshots)
+cursor-style = block
+cursor-style-blink = false
+mouse-hide-while-typing = true
+confirm-close-surface = false
+
+# Font & window resizing (German QWERTZ, US QWERTY, Numpad, and Ctrl+Mouse Wheel)
+window-inherit-font-size = true
+resize-overlay = after-first
+keybind = ctrl+bracket_right=increase_font_size:1
+keybind = ctrl+shift+bracket_right=increase_font_size:1
+keybind = ctrl+shift+digit_0=increase_font_size:1
+keybind = ctrl+equal=increase_font_size:1
+keybind = ctrl+shift+equal=increase_font_size:1
+keybind = ctrl++=increase_font_size:1
+keybind = ctrl+==increase_font_size:1
+keybind = ctrl+numpad_add=increase_font_size:1
+keybind = ctrl+slash=decrease_font_size:1
+keybind = ctrl+shift+slash=decrease_font_size:1
+keybind = ctrl+minus=decrease_font_size:1
+keybind = ctrl+-=decrease_font_size:1
+keybind = ctrl+numpad_subtract=decrease_font_size:1
+keybind = ctrl+digit_0=reset_font_size
+keybind = ctrl+0=reset_font_size
+keybind = ctrl+numpad_0=reset_font_size
+
+# Optional personal overrides (loaded last, ignored if absent)
+config-file = ?user.conf

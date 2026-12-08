@@ -1,0 +1,27 @@
+# Ryoku Dark palette (adapted directly from Ryoku-dev/ryoku)
+background = #141212
+foreground = #e6dccb
+cursor-color = #e2342a
+cursor-text = #141212
+selection-background = #2a2118
+selection-foreground = #f3ede1
+
+# ANSI 0-7
+palette = 0=#3a3432
+palette = 1=#e2342a
+palette = 2=#88A57D
+palette = 3=#d9a441
+palette = 4=#6E8FB3
+palette = 5=#9F89AE
+palette = 6=#73C1CF
+palette = 7=#e6dccb
+
+# ANSI 8-15
+palette = 8=#6e6560
+palette = 9=#e83b30
+palette = 10=#A3C293
+palette = 11=#e8b74e
+palette = 12=#8AA9CC
+palette = 13=#B9A3C7
+palette = 14=#93D4E0
+palette = 15=#f3ede1
